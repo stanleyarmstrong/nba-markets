@@ -39,7 +39,15 @@ export const MarketFilters: React.FC<Props> = ({ filters, onFiltersChange }) => 
       <h3>Filters</h3>
 
       <div className="filters-grid">
-        {/* TODO: Candidate needs to implement player/team search functionality */}
+        <div className="filter-group">
+          <label className="form-label">Search:</label>
+          <input
+            type="text"
+            value={filters.search}
+            onChange={(e) => handleFilterChange('search', e.target.value)}
+            className="form-control"
+          />
+        </div>
 
         {/* Position Filter */}
         <div className="filter-group">
