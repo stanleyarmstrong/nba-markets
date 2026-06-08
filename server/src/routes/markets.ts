@@ -37,7 +37,7 @@ router.put('/:id/suspension', async (req, res) => {
 
     const result = await marketService.updateManualSuspension(marketId, suspended);
     const message = result ? `Market ${marketId} suspension updated to ${suspended ? 'suspended' : 'released'}` : `Failed to update market ${marketId} suspension`;
-    const status = result ? 200 : 500;
+    const status = result ? 200 : 400;
 
     res.status(status).json({
       success: result,
