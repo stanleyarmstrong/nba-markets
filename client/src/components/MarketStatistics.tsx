@@ -32,16 +32,16 @@ export const MarketStatistics: React.FC<Props> = ({ markets, loading }) => {
       <h3 className="stats-title">Market Statistics</h3>
       <div className="stats-grid">
         <div className="stat-card">
-          <span className="stat-label">Total Markets</span>
-          <span className="stat-value">{stats.total}</span>
-        </div>
-        <div className="stat-card">
           <span className="stat-label">Released</span>
           <span className="stat-value stat-released">{stats.released}</span>
         </div>
         <div className="stat-card">
           <span className="stat-label">Suspended</span>
           <span className="stat-value stat-suspended">{stats.suspended}</span>
+        </div>
+        <div className="stat-card">
+          <span className="stat-label">Total Markets</span>
+          <span className="stat-value">{stats.total}</span>
         </div>
       </div>
     </div>
