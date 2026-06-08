@@ -65,7 +65,6 @@ export const useMarkets = () => {
       );
     } catch (err) {
       console.error('Error updating manual override:', err);
-      // Revert optimistic update on error
       setMarkets((prevMarkets) =>
         prevMarkets.map((m) =>
           m.id === marketId
