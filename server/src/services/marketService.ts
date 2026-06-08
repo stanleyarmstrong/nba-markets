@@ -13,10 +13,17 @@ export class MarketService {
         p.team_nickname,
         p.team_abbr,
         p.position,
-        st.name as stat_type_name
+        st.name as stat_type_name,
+        COALESCE(alt.low_line, m.line) as low_line,
+        COALESCE(alt.high_line, m.line) as high_line
       FROM markets m
       JOIN players p ON m.player_id = p.id
       JOIN stat_types st ON m.stat_type_id = st.id
+      LEFT JOIN (
+        SELECT player_id, stat_type_id, MIN(line) AS low_line, MAX(line) AS high_line
+        FROM alternates
+        GROUP BY player_id, stat_type_id
+      ) alt ON m.player_id = alt.player_id AND m.stat_type_id = alt.stat_type_id
       ORDER BY p.name, st.name
     `;
 
@@ -26,38 +33,16 @@ export class MarketService {
     // Calculate low/high lines and suspension status for each market
     const enrichedMarkets = await Promise.all(
       markets.map(async (market) => {
-        const { low_line, high_line } = await this.getLowHighLines(market.player_id, market.stat_type_id);
         const is_suspended = await this.isMarketSuspended(market);
 
         return {
           ...market,
-          low_line: low_line || market.line,
-          high_line: high_line || market.line,
           is_suspended
         };
       })
     );
 
     return enrichedMarkets;
-  }
-
-  async getLowHighLines(
-    playerId: number,
-    statTypeId: number
-  ): Promise<{ low_line: number | null; high_line: number | null }> {
-    const query = `
-      SELECT MIN(line) as low_line, MAX(line) as high_line
-      FROM alternates
-      WHERE player_id = ? AND stat_type_id = ?
-    `;
-
-    const [rows] = await pool.execute(query, [playerId, statTypeId]);
-    const result = (rows as any[])[0];
-
-    return {
-      low_line: result.low_line,
-      high_line: result.high_line
-    };
   }
 
   async computeSuspensionStatus(market: any): Promise<boolean> {
@@ -146,10 +131,17 @@ export class MarketService {
         p.team_nickname,
         p.team_abbr,
         p.position,
-        st.name as stat_type_name
+        st.name as stat_type_name,
+        COALESCE(alt.low_line, m.line) as low_line,
+        COALESCE(alt.high_line, m.line) as high_line
       FROM markets m
       JOIN players p ON m.player_id = p.id
       JOIN stat_types st ON m.stat_type_id = st.id
+      LEFT JOIN (
+        SELECT player_id, stat_type_id, MIN(line) AS low_line, MAX(line) AS high_line
+        FROM alternates
+        GROUP BY player_id, stat_type_id
+      ) alt ON m.player_id = alt.player_id AND m.stat_type_id = alt.stat_type_id
       WHERE 1=1
     `;
 
@@ -178,13 +170,10 @@ export class MarketService {
     // Calculate low/high lines and suspension status for each market
     const enrichedMarkets = await Promise.all(
       markets.map(async (market) => {
-        const { low_line, high_line } = await this.getLowHighLines(market.player_id, market.stat_type_id);
         const is_suspended = await this.isMarketSuspended(market);
 
         return {
           ...market,
-          low_line: low_line || market.line,
-          high_line: high_line || market.line,
           is_suspended
         };
       })
