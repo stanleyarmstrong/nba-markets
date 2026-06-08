@@ -14,7 +14,7 @@ function App() {
     search: ''
   });
 
-  const { markets, loading, error, fetchMarkets, toggleSuspension } = useMarkets();
+  const { markets, loading, updatingIds, error, fetchMarkets, toggleSuspension } = useMarkets();
 
   useEffect(() => {
     fetchMarkets(filters);
@@ -55,7 +55,12 @@ function App() {
         </p>
       </div>
       <MarketStatistics markets={markets} loading={loading} />
-      <MarketTable markets={markets} onToggleSuspension={toggleSuspension} loading={loading} />
+      <MarketTable
+        markets={markets}
+        onToggleSuspension={toggleSuspension}
+        loading={loading}
+        updatingIds={updatingIds}
+      />
     </div>
   );
 }

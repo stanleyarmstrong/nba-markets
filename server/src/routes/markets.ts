@@ -30,17 +30,16 @@ router.get('/filterOptions', async (req, res) => {
 });
 
 // PUT /api/markets/:id/suspension - Update manual suspension
-// TODO: Candidate needs to implement this endpoint
 router.put('/:id/suspension', async (req, res) => {
   try {
     const marketId = parseInt(req.params.id);
     const { suspended } = req.body;
 
     const result = await marketService.updateManualSuspension(marketId, suspended);
-    const message = result ? `Market ${marketId} suspension updated` : `Failed to update market ${marketId} suspension`;
+    const message = result ? `Market ${marketId} suspension updated to ${suspended ? 'suspended' : 'released'}` : `Failed to update market ${marketId} suspension`;
+    const status = result ? 200 : 500;
 
-
-    res.status(200).json({
+    res.status(status).json({
       success: result,
       message: message
     });

@@ -1,3 +1,4 @@
+import { ResultSetHeader } from 'mysql2';
 import { getPool } from '../config/database';
 import { MarketWithDetails } from '../types';
 
@@ -83,7 +84,7 @@ export class MarketService {
 
     const probabilities = (probRows as any[])[0];
     const hasValidProbability = [probabilities.under_odds, probabilities.over_odds, probabilities.push_odds].some(
-      (p) => p >= 0.4
+      (p) => p > 0.4
     );
 
     return !hasValidProbability;
@@ -98,18 +99,18 @@ export class MarketService {
     return await this.computeSuspensionStatus(market);
   }
 
-  // TODO: Candidate needs to implement this method
   async updateManualSuspension(marketId: number, suspended: boolean): Promise<boolean> {
     try {
       const query = `
         UPDATE markets
-        SET manual_suspension = ?, updated_at = ?
+        SET market_suspended = ?, manual_suspension = ?, updated_at = ?
         WHERE id = ?
       `;
 
       const manualSuspension = suspended ? 1 : 0;
 
-      const [result] = await pool.execute(query, [manualSuspension, new Date(), marketId]);
+      const [result] = await pool.execute(query, [manualSuspension, manualSuspension, new Date(), marketId]) as [ResultSetHeader, unknown];
+
 
       return result.affectedRows > 0;
     } catch (error) {

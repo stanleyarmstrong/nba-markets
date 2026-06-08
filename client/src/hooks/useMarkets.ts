@@ -1,11 +1,17 @@
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useRef } from 'react';
 import { Market, Filters } from '../types';
 import { api } from '../services/api';
 
 export const useMarkets = () => {
   const [markets, setMarkets] = useState<Market[]>([]);
   const [loading, setLoading] = useState(true);
+  const [updatingIds, setUpdatingIds] = useState<Set<number>>(new Set());
+  const updatingIdsRef = useRef<Set<number>>(new Set());
   const [error, setError] = useState<string | null>(null);
+
+  const syncUpdatingIds = () => {
+    setUpdatingIds(new Set(updatingIdsRef.current));
+  };
 
   const fetchMarkets = async (filters?: Partial<Filters>) => {
     try {
@@ -29,26 +35,23 @@ export const useMarkets = () => {
 
   // Handle manual suspension override toggle
   const toggleSuspension = async (marketId: number) => {
+    if (updatingIdsRef.current.has(marketId)) return;
+
     const market = markets.find((m) => m.id === marketId);
     if (!market) return;
 
+    const snapshot = {
+      manual_suspension: market.manual_suspension,
+      is_suspended: market.is_suspended
+    };
+    const newManualSuspension = market.is_suspended ? 0 : 1;
+    const newSuspendedState = !market.is_suspended;
+
+    updatingIdsRef.current.add(marketId);
+    syncUpdatingIds();
+
     try {
-      let newManualSuspension: number | null;
-      let newSuspendedState: boolean;
-
-      if (market.manual_suspension !== null) {
-        // Remove the manual override
-        newManualSuspension = null;
-        // Need to compute what the effective state would be without override
-        // For optimistic update, we'll approximate it (server will compute the real value)
-        newSuspendedState = market.market_suspended === 1;
-      } else {
-        // Set manual override to opposite of current effective state
-        newManualSuspension = market.is_suspended ? 0 : 1;
-        newSuspendedState = !market.is_suspended;
-      }
-
-      // Update UI immediately (optimistic update)
+      await api.updateManualSuspension(marketId, Boolean(newManualSuspension));
       setMarkets((prevMarkets) =>
         prevMarkets.map((m) =>
           m.id === marketId
@@ -60,15 +63,6 @@ export const useMarkets = () => {
             : m
         )
       );
-
-      // Update server
-      if (newManualSuspension === null) {
-        // TODO: Need an API endpoint to remove manual override
-        // For now, we'll use the existing endpoint with null concept
-        await api.updateManualSuspension(marketId, null);
-      } else {
-        await api.updateManualSuspension(marketId, Boolean(newManualSuspension));
-      }
     } catch (err) {
       console.error('Error updating manual override:', err);
       // Revert optimistic update on error
@@ -77,12 +71,15 @@ export const useMarkets = () => {
           m.id === marketId
             ? {
                 ...m,
-                manual_suspension: market.manual_suspension,
-                is_suspended: market.is_suspended
+                manual_suspension: snapshot.manual_suspension,
+                is_suspended: snapshot.is_suspended
               }
             : m
         )
       );
+    } finally {
+      updatingIdsRef.current.delete(marketId);
+      syncUpdatingIds();
     }
   };
 
@@ -93,6 +90,7 @@ export const useMarkets = () => {
   return {
     markets,
     loading,
+    updatingIds,
     error,
     fetchMarkets,
     toggleSuspension
