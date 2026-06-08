@@ -1,0 +1,2 @@
+- make prompt to get statistics component
+- update manual suspension api
